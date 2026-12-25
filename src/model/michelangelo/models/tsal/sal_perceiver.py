@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 #
+# Modified 2026-12-26 for local game asset inference.
 # This file is part of UniRig.
 # 
 # This file is derived from https://github.com/NeuralCarver/Michelangelo
@@ -25,7 +26,7 @@ import torch.nn as nn
 from typing import Optional, Union
 from einops import repeat
 import math
-from torch_cluster import fps
+from src.model.game_ops import fps
 import random
 import time
 import numpy as np

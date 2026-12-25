@@ -1,3 +1,8 @@
+import os
+import sys
+sys.modules["PIL._imagingmath"] = None
+os.environ.update(HF_HUB_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1", WANDB_MODE="disabled")
+
 '''
 inject the result in res.npz into model.vrm and exports as res_textured.vrm
 '''
@@ -52,31 +57,15 @@ def clean_bpy():
         bpy.data.textures.remove(c)
 
 def load(filepath: str, return_armature: bool=False):
+    if not filepath.lower().endswith((".fbx", ".glb")):
+        raise ValueError("This profile only imports trusted GLB or FBX files")
     if return_armature:
         old_objs = set(bpy.context.scene.objects)
 
     if not os.path.exists(filepath):
         raise ValueError(f'File {filepath} does not exist !')
     try:
-        if filepath.endswith(".vrm"):
-            # enable vrm addon and load vrm model
-            bpy.ops.preferences.addon_enable(module='vrm')
-            
-            bpy.ops.import_scene.vrm(
-                filepath=filepath,
-                use_addon_preferences=True,
-                extract_textures_into_folder=False,
-                make_new_texture_folder=False,
-                set_shading_type_to_material_on_import=False,
-                set_view_transform_to_standard_on_import=True,
-                set_armature_display_to_wire=True,
-                set_armature_display_to_show_in_front=True,
-                set_armature_bone_shape_to_default=True,
-                disable_bake=True, # customized option for better performance
-            )
-        elif filepath.endswith(".obj"):
-            bpy.ops.wm.obj_import(filepath=filepath)
-        elif filepath.endswith(".fbx") or filepath.endswith(".FBX"):
+        if filepath.endswith(".fbx") or filepath.endswith(".FBX"):
             bpy.ops.import_scene.fbx(filepath=filepath, ignore_leaf_bones=False, use_image_search=False)
         elif filepath.endswith(".glb") or filepath.endswith(".gltf"):
             bpy.ops.import_scene.gltf(filepath=filepath, import_pack_images=False)

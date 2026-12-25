@@ -1,6 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+input=""
+input_dir=""
+output=""
+output_dir=""
 # generate skin
 config="configs/data/quick_inference.yaml"
-require_suffix="obj,fbx,FBX,dae,glb,gltf,vrm"
+require_suffix="fbx,FBX,glb"
 num_runs=1
 force_override="true"
 faces_target_count=50000
@@ -29,56 +35,42 @@ while [[ "$#" -gt 0 ]]; do
 done
 
 # 1. extract mesh
-cmd=" \
-    bash ./launch/inference/extract.sh \
-    --config $config \
-    --require_suffix $require_suffix \
-    --force_override $force_override \
-    --num_runs $num_runs \
-    --faces_target_count $faces_target_count \
-"
+cmd=(bash ./launch/inference/extract.sh --config "$config" --require_suffix "$require_suffix" --force_override "$force_override" --num_runs "$num_runs" --faces_target_count "$faces_target_count")
 if [ -n "$input" ]; then
-    cmd="$cmd --input $input"
+    cmd+=(--input "$input")
 fi
 if [ -n "$input_dir" ]; then
-    cmd="$cmd --input_dir $input_dir"
+    cmd+=(--input_dir "$input_dir")
 fi
 if [ -n "$npz_dir" ]; then
-    cmd="$cmd --output_dir $npz_dir"
+    cmd+=(--output_dir "$npz_dir")
 fi
 
-cmd="$cmd &"
-eval $cmd
+"${cmd[@]}"
 
-wait
 
 # 2. inference skin
-cmd="\
-    python run.py \
-    --task=$skin_task \
-    --seed=$seed \
-"
+cmd=(python run.py "--task=$skin_task" "--seed=$seed")
 if [ -n "$input" ]; then
-    cmd="$cmd --input=$input"
+    cmd+=("--input=$input")
 fi
 if [ -n "$input_dir" ]; then
-    cmd="$cmd --input_dir=$input_dir"
+    cmd+=("--input_dir=$input_dir")
 fi
 if [ -n "$output" ]; then
-    cmd="$cmd --output=$output"
+    cmd+=("--output=$output")
 fi
 if [ -n "$output_dir" ]; then
-    cmd="$cmd --output_dir=$output_dir"
+    cmd+=("--output_dir=$output_dir")
 fi
 if [ -n "$npz_dir" ]; then
-    cmd="$cmd --npz_dir=$npz_dir"
+    cmd+=("--npz_dir=$npz_dir")
 fi
 if [ -n "$data_name" ]; then
-    cmd="$cmd --data_name=$data_name"
+    cmd+=("--data_name=$data_name")
 fi
 
-eval $cmd
+"${cmd[@]}"
 
-wait
 
 echo "done"

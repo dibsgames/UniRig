@@ -1,6 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+input=""
+input_dir=""
+output=""
+output_dir=""
 # extract mesh
 config="configs/data/quick_inference.yaml"
-require_suffix="obj,fbx,FBX,dae,glb,gltf,vrm"
+require_suffix="fbx,FBX,glb"
 num_runs=1
 force_override="false"
 faces_target_count=50000
@@ -21,40 +27,24 @@ while [[ "$#" -gt 0 ]]; do
     shift
 done
 
-# ensure psutil is installed for memory management
-pip install psutil --quiet
-if [ $? -ne 0 ]; then
-    echo "Warning: Failed to install psutil. Memory management may not work properly."
-fi
-
 # set the time for all processes to use
 time=$(date "+%Y_%m_%d_%H_%M_%S")
 
+[[ "$num_runs" =~ ^[1-9][0-9]?$ ]] || exit 2
 for (( i=0; i<num_runs; i++ ))
 do
-    cmd=" \
-    python -m src.data.extract \
-    --config=$config \
-    --require_suffix=$require_suffix \
-    --force_override=$force_override \
-    --num_runs=$num_runs \
-    --id=$i \
-    --time=$time \
-    --faces_target_count=$faces_target_count \
-    "
+    cmd=(python -m src.data.extract "--config=$config" "--require_suffix=$require_suffix" "--force_override=$force_override" "--num_runs=$num_runs" "--id=$i" "--time=$time" "--faces_target_count=$faces_target_count")
     if [ -n "$input" ]; then
-        cmd="$cmd --input=$input"
+        cmd+=("--input=$input")
     fi
     if [ -n "$input_dir" ]; then
-        cmd="$cmd --input_dir=$input_dir"
+        cmd+=("--input_dir=$input_dir")
     fi
     if [ -n "$output_dir" ]; then
-        cmd="$cmd --output_dir=$output_dir"
+        cmd+=("--output_dir=$output_dir")
     fi
-    cmd="$cmd &"
-    eval $cmd
+    "${cmd[@]}"
 done
 
-wait
 
 echo "done"

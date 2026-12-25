@@ -57,3 +57,13 @@ htmlcov/
 .coverage.*
 coverage.xml
 *.cover
+/reviewed_models/
+/.venv/
+/results/
+/tmp/
+*.safetensors
+*.ckpt
+*.glb
+*.fbx
+*.npz
+.env

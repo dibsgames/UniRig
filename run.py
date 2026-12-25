@@ -1,3 +1,8 @@
+import os
+import sys
+sys.modules["PIL._imagingmath"] = None
+os.environ.update(HF_HUB_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1", WANDB_MODE="disabled")
+
 import argparse
 import yaml
 from box import Box
@@ -64,6 +69,8 @@ if __name__ == "__main__":
     
     task = load('task', args.task)
     mode = task.mode
+    if mode != "predict":
+        raise ValueError("This branch supports inference only")
     assert mode in ['train', 'predict', 'validate']
     
     if args.input is not None or args.input_dir is not None:
@@ -256,12 +263,6 @@ if __name__ == "__main__":
         **trainer_config,
     )
     
-    if mode == 'train':
-        trainer.fit(system, datamodule=data, ckpt_path=resume_from_checkpoint)
-    elif mode == 'predict':
-        assert resume_from_checkpoint is not None, 'expect resume_from_checkpoint in task'
-        trainer.predict(system, datamodule=data, ckpt_path=resume_from_checkpoint, return_predictions=False)
-    elif mode == 'validate':
-        trainer.validate(system, datamodule=data, ckpt_path=resume_from_checkpoint)
-    else:
-        assert 0
+    from safetensors.torch import load_file
+    system.load_state_dict(load_file(resume_from_checkpoint, device="cpu"), strict=True)
+    trainer.predict(system, datamodule=data, ckpt_path=None, return_predictions=False)

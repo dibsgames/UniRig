@@ -9,7 +9,7 @@ from addict import Dict
 
 from .serialization import encode, decode
 from ..utils import offset2batch, batch2offset
-import torch_scatter
+from src.model import game_ops as torch_scatter
 
 class Point(Dict):
     """

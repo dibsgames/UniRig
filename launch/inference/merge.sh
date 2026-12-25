@@ -1,5 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+input=""
+input_dir=""
+output=""
+output_dir=""
 # merge texture
-require_suffix="obj,fbx,FBX,dae,glb,gltf,vrm"
+require_suffix="fbx,FBX,glb"
 source=""
 target=""
 output=""
@@ -15,19 +21,9 @@ while [[ "$#" -gt 0 ]]; do
     shift
 done
 
-cmd=" \
-    python -m src.inference.merge \
-    --require_suffix=$require_suffix \
-    --num_runs=1 \
-    --id=0 \
-    --source=$source \
-    --target=$target \
-    --output=$output \
-"
+cmd=(python -m src.inference.merge "--require_suffix=$require_suffix" --num_runs=1 --id=0 "--source=$source" "--target=$target" "--output=$output")
 
-cmd="$cmd &"
-eval $cmd
+"${cmd[@]}"
 
-wait
 
 echo "done"

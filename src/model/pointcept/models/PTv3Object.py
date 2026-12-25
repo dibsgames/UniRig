@@ -4,15 +4,12 @@ import math
 import torch
 import torch.nn as nn
 import spconv.pytorch as spconv
-import torch_scatter
+from src.model import game_ops as torch_scatter
 from timm.models.layers import DropPath
 from typing import Union
 from einops import rearrange
 
-try:
-    import flash_attn
-except ImportError:
-    flash_attn = None
+flash_attn = None
 
 from .utils.misc import offset2bincount
 from .utils.structure import Point
@@ -86,7 +83,7 @@ class SerializedAttention(PointModule):
         self.upcast_attention = upcast_attention
         self.upcast_softmax = upcast_softmax
         self.enable_rpe = enable_rpe
-        self.enable_flash = enable_flash
+        self.enable_flash = enable_flash = False
         self.enable_qknorm = enable_qknorm
         if enable_qknorm:
             self.qknorm = QueryKeyNorm(channels, num_heads)
@@ -653,10 +650,7 @@ class PointTransformerV3Object(PointModule):
 def get_encoder(pretrained_path: Union[str, None]=None, freeze_encoder: bool=False, **kwargs) -> PointTransformerV3Object:
     point_encoder = PointTransformerV3Object(**kwargs)
     if pretrained_path is not None:
-        checkpoint = torch.load(pretrained_path)
-        state_dict = checkpoint["state_dict"]
-        state_dict = {k.replace('module.', ''): v for k, v in state_dict.items()}
-        point_encoder.load_state_dict(state_dict, strict=False)
+        raise ValueError("External encoder checkpoints disabled")
     if freeze_encoder is True:
         for name, param in point_encoder.named_parameters():
             if 'res_linear' not in name and 'qknorm' not in name:

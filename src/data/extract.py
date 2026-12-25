@@ -1,3 +1,8 @@
+import os
+import sys
+sys.modules["PIL._imagingmath"] = None
+os.environ.update(HF_HUB_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1", WANDB_MODE="disabled")
+
 import bpy, os
 from collections import defaultdict
 from tqdm import tqdm
@@ -17,31 +22,15 @@ from .log import new_entry, add_error, add_warning, new_log, end_log
 from .raw_data import RawData
 
 def load(filepath: str):
+    if not filepath.lower().endswith((".fbx", ".glb")):
+        raise ValueError("This profile only imports trusted GLB or FBX files")
     old_objs = set(bpy.context.scene.objects)
     
     if not os.path.exists(filepath):
         raise ValueError(f'File {filepath} does not exist !')
     
     try:
-        if filepath.endswith(".vrm"):
-            # enable vrm addon and load vrm model
-            bpy.ops.preferences.addon_enable(module='vrm')
-            
-            bpy.ops.import_scene.vrm(
-                filepath=filepath,
-                use_addon_preferences=True,
-                extract_textures_into_folder=False,
-                make_new_texture_folder=False,
-                set_shading_type_to_material_on_import=False,
-                set_view_transform_to_standard_on_import=True,
-                set_armature_display_to_wire=True,
-                set_armature_display_to_show_in_front=True,
-                set_armature_bone_shape_to_default=True,
-                disable_bake=True, # customized option for better performance
-            )
-        elif filepath.endswith(".obj"):
-            bpy.ops.wm.obj_import(filepath=filepath)
-        elif filepath.endswith(".fbx") or filepath.endswith(".FBX"):
+        if filepath.endswith(".fbx") or filepath.endswith(".FBX"):
             # end bone is removed using remove_dummy_bone
             bpy.ops.import_scene.fbx(filepath=filepath, ignore_leaf_bones=False, use_image_search=False)
         elif filepath.endswith(".glb") or filepath.endswith(".gltf"):

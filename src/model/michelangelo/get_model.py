@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 #
+# Modified 2026-12-26 for local game asset inference.
 # This file is part of UniRig.
 # 
 # This file is derived from https://github.com/NeuralCarver/Michelangelo
@@ -31,8 +32,7 @@ def get_encoder(
 ) -> AlignedShapeLatentPerceiver:
     model = AlignedShapeLatentPerceiver(**kwargs)
     if pretrained_path is not None:
-        state_dict = torch.load(pretrained_path, weights_only=True)
-        model.load_state_dict(state_dict)
+        raise ValueError("External encoder checkpoints disabled")
     if freeze_decoder:
         model.geo_decoder.requires_grad_(False)
         model.encoder.query.requires_grad_(False)
@@ -47,6 +47,5 @@ def get_encoder_simplified(
 ) -> ShapeAsLatentPerceiverEncoder:
     model = ShapeAsLatentPerceiverEncoder(**kwargs)
     if pretrained_path is not None:
-        state_dict = torch.load(pretrained_path, weights_only=True)
-        model.load_state_dict(state_dict)
+        raise ValueError("External encoder checkpoints disabled")
     return model

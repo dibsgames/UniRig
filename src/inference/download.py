@@ -1,20 +1,21 @@
-from huggingface_hub import hf_hub_download
+"""Verified local inference files. No raw checkpoint fallback."""
+import json
+from pinned import local
 
-def download(ckpt_name: str) -> str:
-    MAP = {
-        'experiments/skeleton/articulation-xl_quantization_256/model.ckpt': 'skeleton/articulation-xl_quantization_256/model.ckpt',
-        'experiments/skin/articulation-xl/model.ckpt': 'skin/articulation-xl/model.ckpt',
-        'experiments/skin/skeleton/model.ckpt': 'skin/skeleton/model.ckpt',
-    }
-    
-    try:
-        if ckpt_name not in MAP:
-            print(f"not found: {ckpt_name}")
-            return ckpt_name
-        return hf_hub_download(
-            repo_id='VAST-AI/UniRig',
-            filename=MAP[ckpt_name],
-        )
-    except Exception as e:
-        print(f"Failed to download {ckpt_name}: {e}")
-        return ckpt_name
+
+def download(ckpt_name):
+    if not ckpt_name or not ckpt_name.endswith(".ckpt"):
+        raise ValueError("A reviewed inference checkpoint is required")
+    return str(local(ckpt_name))
+
+
+def opt_config(options):
+    from transformers import OPTConfig
+    if options.pop("pretrained_model_name_or_path") != "facebook/opt-350m":
+        raise ValueError("Unexpected configuration")
+    values = json.loads(local("config.json").read_text())
+    values.update(options)
+    values.pop("n_positions", None)
+    values.pop("torch_dtype", None)
+    values["_attn_implementation"] = "sdpa"
+    return OPTConfig.from_dict(values)

@@ -1,3 +1,5 @@
+> **Local inference branch.** Read [GAME_PROFILE.md](GAME_PROFILE.md) first. Do not follow upstream installation or download instructions on this branch.
+
 # UniRig: One Model to Rig Them All
 
 <div align="center">

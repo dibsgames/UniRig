@@ -10,6 +10,37 @@ from .exporter import Exporter
 from ..tokenizer.spec import DetokenizeOutput
 from .order import Order
 
+def _save_arrays(path, fields):
+    arrays = {"_absent": np.array([k for k, v in fields.items() if v is None], dtype=str)}
+    for key, value in fields.items():
+        if value is None:
+            continue
+        if key == "parents":
+            value = [-1 if p is None else int(p) for p in value]
+        array = np.asarray(value)
+        if array.dtype.hasobject:
+            raise ValueError(f"Object array refused: {key}")
+        arrays[key] = array
+    np.savez(file=path, **arrays)
+
+
+def _load_arrays(path):
+    with np.load(path, allow_pickle=False) as data:
+        if "_absent" not in data:
+            raise ValueError("Old cache format. Regenerate from a trusted source mesh.")
+        fields = dict.fromkeys(data["_absent"].tolist())
+        for key in data.files:
+            if key == "_absent":
+                continue
+            value = data[key][()]
+            if key == "parents":
+                value = [None if p == -1 else int(p) for p in value]
+            if key == "names":
+                value = value.tolist()
+            fields[key] = value
+        return fields
+
+
 @dataclass(frozen=True)
 class RawData(Exporter):
     '''
@@ -58,8 +89,7 @@ class RawData(Exporter):
     
     @staticmethod
     def load(path: str, origin=np.float16, to=np.float32) -> 'RawData':
-        data = np.load(path, allow_pickle=True)
-        d = {name: data[name][()] for name in data}
+        d = _load_arrays(path)
         d['path'] = path
         skin = d.get('skin', None)
         if skin is not None:
@@ -78,7 +108,7 @@ class RawData(Exporter):
     
     def save(self, path: str):
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        np.savez(file=path, **self.__dict__)
+        _save_arrays(path, self.__dict__)
     
     @property
     def N(self):
@@ -207,12 +237,11 @@ class RawSkeleton(Exporter):
     
     @staticmethod
     def load(path: str) -> 'RawSkeleton':
-        data = np.load(path, allow_pickle=True)
-        return RawSkeleton(**{name: data[name][()] for name in data})
+        return RawSkeleton(**_load_arrays(path))
     
     def save(self, path: str):
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        np.savez(file=path, **self.__dict__)
+        _save_arrays(path, self.__dict__)
     
     @staticmethod
     def from_detokenize_output(res: DetokenizeOutput, order: Union[Order, None]) -> 'RawSkeleton':
@@ -312,9 +341,8 @@ class RawSkin(Exporter):
     
     @staticmethod
     def load(path: str) -> 'RawSkin':
-        data = np.load(path, allow_pickle=True)
-        return RawSkin(**{name: data[name][()] for name in data})
+        return RawSkin(**_load_arrays(path))
     
     def save(self, path: str):
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        np.savez(file=path, **self.__dict__)
+        _save_arrays(path, self.__dict__)

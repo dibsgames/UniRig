@@ -6,8 +6,8 @@ from torch.nn.functional import pad
 from typing import Dict, List
 from transformers import AutoModelForCausalLM, AutoConfig
 import math
-import torch_scatter
-from flash_attn.modules.mha import MHA
+from src.model import game_ops as torch_scatter
+from src.model.game_ops import MHA
 
 from .spec import ModelSpec, ModelInput
 from .parse_encoder import MAP_MESH_ENCODER, get_mesh_encoder
